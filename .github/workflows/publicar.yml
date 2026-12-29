@@ -23,7 +23,7 @@ jobs:
     timeout-minutes: 20
     environment:
       name: github-pages
-      url: ${{ steps.web.outputs.page_url }}
+      url: ${{ steps.web.outputs.page_url || steps.web2.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -54,7 +54,14 @@ jobs:
       - uses: actions/upload-pages-artifact@v5
         with:
           path: public
+      # A veces GitHub tarda en encontrar el paquete recién subido: se espera y se prueba otra vez.
       - id: web
+        uses: actions/deploy-pages@v5
+        continue-on-error: true
+      - if: steps.web.outcome == 'failure'
+        run: sleep 30
+      - id: web2
+        if: steps.web.outcome == 'failure'
         uses: actions/deploy-pages@v5
       - name: Avisar si falló la descarga
         if: steps.datos.outcome == 'failure'
