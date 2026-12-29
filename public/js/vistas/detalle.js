@@ -45,19 +45,15 @@ export const jugadoresPartido = (D, m, d) => ['h', 'a'].map(k => {
 }).join('') + FUENTE;
 
 const cuantos = n => `${n} ${n === 1 ? 'partido guardado' : 'partidos guardados'}`;
-const pocos = n => (n < 8 ? `<p class="corta">Muestra pequeña: ${cuantos(n)}. Todavía no calculamos probabilidades de córners ni de tarjetas.</p>` : `<p class="nota">Con ${cuantos(n)}.</p>`);
+const pocos = n => (n < 8 ? `<p class="corta">Muestra pequeña: ${cuantos(n)}.</p>` : `<p class="nota">Con ${cuantos(n)}.</p>`);
 
+// Ya salen, con toda la temporada, en la tabla de football-data.co.uk.
+const REPETIDAS = new Set(['Tiros', 'Tiros a puerta', 'Córners', 'Faltas', 'Amarillas', 'Rojas']);
 /** Medias de juego del equipo, a favor y en contra. */
-export function juego(D, e) {
+export function juego(D, e, yaHay) {
   if (!e?.p.length) return '';
   const a = medias(e.p.map(x => x[1])), b = medias(e.p.map(x => x[2]));
-  return `<section class="panel">${titulo('Estadísticas de juego', 'dato')}${pocos(e.p.length)}<table><thead><tr><th scope="col">Media por partido</th><th scope="col">Equipo</th><th scope="col">Rivales</th></tr></thead><tbody>${EQUIPO.map(([, n, dec], i) => (a[i] == null ? '' : `<tr><th scope="row">${n}</th><td><strong>${v(a[i], dec ?? 1)}</strong></td><td>${v(b[i], dec ?? 1)}</td></tr>`)).join('')}</tbody></table>${FUENTE}</section>`;
-}
-/** Comparación de medias antes de un partido. */
-export function juegoCara(D, a, b, ea, eb) {
-  if (!ea?.p.length || !eb?.p.length) return '';
-  const A = medias(ea.p.map(x => x[1])), B = medias(eb.p.map(x => x[1])), n = Math.min(ea.p.length, eb.p.length);
-  return `<section class="panel">${titulo('Tiros, córners y tarjetas', 'dato')}${pocos(n)}<div class="leyenda"><span><i class="b1"></i>${nom(D, a)}</span><span><i class="b2"></i>${nom(D, b)}</span></div>${C.cara(EQUIPO.map(([, t, dec], i) => [t, A[i], B[i], dec ?? 1]).filter(([, x, y]) => x != null && y != null))}<p class="nota">Medias por partido. Datos de API-Football.</p></section>`;
+  return `<section class="panel">${titulo(yaHay ? 'Posesión, pases y más' : 'Estadísticas de juego', 'dato')}${pocos(e.p.length)}<table><thead><tr><th scope="col">Media por partido</th><th scope="col">Equipo</th><th scope="col">Rivales</th></tr></thead><tbody>${EQUIPO.map(([, n, dec], i) => (a[i] == null || (yaHay && REPETIDAS.has(n)) ? '' : `<tr><th scope="row">${n}</th><td><strong>${v(a[i], dec ?? 1)}</strong></td><td>${v(b[i], dec ?? 1)}</td></tr>`)).join('')}</tbody></table>${FUENTE}</section>`;
 }
 
 /** Rendimiento del jugador en los partidos guardados. */

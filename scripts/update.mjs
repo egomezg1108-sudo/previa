@@ -1,6 +1,7 @@
 // Descarga datos reales y guarda pronósticos. Sin clave, ese deporte se queda como está.
 import { existsSync } from 'node:fs';
 import { detalles } from './detalle.mjs';
+import { juego } from './juego.mjs';
 import { leer, guardar, pronosticar, validar } from './almacen.mjs';
 import { COMPETICIONES, partidoFutbol, partidoNba, jugador } from './fuentes.mjs';
 
@@ -136,7 +137,13 @@ for (const [dep, variable, bajar] of [['futbol', 'FOOTBALL_DATA_KEY', futbol], [
   try {
     const datos = await bajar(clave), ahora = new Date();
     datos.updatedAt = ahora.toISOString();
-    guardar(dep, pronosticar(dep, datos, ahora, leer('temporada-anterior')?.matches));
+    if (dep === 'futbol') {
+      console.log('córners, tarjetas y faltas:');
+      const j = await juego(datos, leer('juego'), ahora);
+      if (j.fallo && j.at === ahora.toISOString()) console.error(`  no se pudo descargar (${j.fallo}); se conserva lo anterior`);
+      guardar('juego', j);
+    }
+    guardar(dep, pronosticar(dep, datos, ahora, leer('temporada-anterior')?.matches, dep === 'futbol' ? leer('juego') : null));
   } catch (e) { fallo = true; console.error(`${dep}: error, ${e.message}. Se conservan los datos anteriores.`); }
 }
 const detalle = process.env.API_FOOTBALL_KEY?.trim();

@@ -21,3 +21,8 @@ Un pronóstico solo cuenta si se guardó antes del partido.
 - `public/js/vistas/`: una función por pantalla. `public/js/app.js`: rutas, buscador y actualización automática.
 
 Toda cifra lleva una etiqueta: Dato (publicado por la fuente), Predicción (modelo comprobado) o Estimación (sin comprobar).
+
+## Condiciones de las fuentes
+
+- football-data.co.uk (córners, tarjetas, faltas y tiros): permiso por correo. Dos descargas por semana como máximo, citar con enlace y no redistribuir sus archivos ni las cuotas. `scripts/juego.mjs` lo cumple: los partidos quedan en `.cache`, fuera de Git, y solo se publican medias por equipo.
+- API-Football: prohibido revender los datos. No da licencia de publicación; la responsabilidad es de quien publica.

@@ -6,6 +6,8 @@ import { clasificacion, historial, probJugador } from '../public/js/analisis.js'
 import { pronosticar } from '../scripts/almacen.mjs';
 import { partidoFutbol, partidoNba } from '../scripts/fuentes.mjs';
 import { emparejar, buscarJugador } from '../scripts/detalle.mjs';
+import { leerCsv } from '../scripts/juego.mjs';
+import { superar } from '../public/js/modelo-juego.js';
 import { medias, sumas } from '../public/js/detalle.js';
 import { demoFutbol, demoNba } from '../scripts/demo.mjs';
 
@@ -84,6 +86,11 @@ test('estadísticas: empareja partidos y no enlaza jugadores dudosos', () => {
   assert.equal(emparejar({ ...x, score: { fulltime: { home: 2, away: 1 } } }, ms, teams), null);
   const p = [{ id: 1, k: 'joao silva' }, { id: 2, k: 'jose silva' }, { id: 3, k: 'erling haaland' }];
   assert.equal(buscarJugador('E. Haaland', p), 3); assert.equal(buscarJugador('J. Silva', p), null); assert.equal(buscarJugador('João Silva', p), 1); assert.equal(buscarJugador('M. Haaland', p), null);
+});
+test('juego: el CSV descarta cuotas y las líneas son coherentes', () => {
+  const [m] = leerCsv('Div,Date,HomeTeam,AwayTeam,FTHG,FTAG,HS,AS,HST,AST,HF,AF,HC,AC,HY,AY,HR,AR,B365H\nE0,27/12/2026,A,B,2,1,10,,4,3,9,8,6,5,1,2,0,1,1.90', 'PL', 2026);
+  assert.deepEqual(m.corners, [6, 5]); assert.deepEqual(m.tarjetas, [1, 3]); assert.equal(m.tiros, null); assert.ok(!JSON.stringify(m).includes('1.9'));
+  assert.ok(superar(10, 1.2, 8.5) > superar(10, 1.2, 9.5)); cerca(superar(3, 1, 0.5), 1 - Math.exp(-3));
 });
 test('un dato que falta no cuenta como cero', () => {
   const m = medias([[10, null], [20, 4]]);

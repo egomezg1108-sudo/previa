@@ -2,8 +2,9 @@ import { esc, pct, num, larga, corta, cap, horaDe, conHora, clave } from '../uti
 import { mercados } from '../modelo-futbol.js';
 import { DESV_TOTAL } from '../modelo-nba.js';
 import { parteMitad, resumenEquipo, acumulado, probJugador, real, favorito } from '../analisis.js';
-import { anterior, jugadores, detalles, detallePartido, detalleEquipo } from '../datos.js';
-import { estadisticas, alineaciones, jugadoresPartido, juegoCara, desde } from './detalle.js';
+import { anterior, jugadores, detalles, detallePartido, juego } from '../datos.js';
+import { probJuego, mediasCara } from './juego.js';
+import { estadisticas, alineaciones, jugadoresPartido, desde } from './detalle.js';
 import { lineas, golesTotales } from '../graficos.js';
 import * as C from '../componentes.js';
 const { nom, titulo } = C;
@@ -76,10 +77,10 @@ export async function partido(D, [id, tab]) {
   if (tab === 'resumen') c = pr ? `<section class="panel">${titulo('Pronóstico', 'modelo')}${C.barra(pr.p, [D.teams[m.h]?.n, 'Empate', D.teams[m.a]?.n].map(esc))}<p class="frase">${C.frase(D, m, pr)}</p>${C.muestra(D, m, pr)}
       ${m.s === 'fin' ? `<p class="veredicto ${C.acierto(m, pr) ? 'si' : ''}">${C.acierto(m, pr) ? 'Acierto' : 'Fallo'}: el resultado real tenía un ${pct(pr.p[real(m, pr.p.length)])} y el pronóstico era ${C.quien(D, m, pr.p, favorito(pr.p))}.</p>` : ''}
       ${cifras(D, pr)}<p class="nota">Calculado el ${conHora(pr.at)}. ${C.porJugar(m) ? 'Puede cambiar hasta que empiece el partido.' : 'No se ha tocado desde que empezó el partido.'} No tiene en cuenta lesiones ni alineaciones.</p></section>${C.cuenta(D, m, pr)}` : sin;
-  else if (tab === 'probabilidades') c = pr ? probabilidades(D, m, pr) : sin;
+  else if (tab === 'probabilidades') c = pr ? probabilidades(D, m, pr) + probJuego(D, m, pr.j, await juego()) : sin;
   else if (tab === 'estadisticas') c = estadisticas(D, m, det);
   else if (tab === 'alineaciones') c = alineaciones(D, m, det);
-  else if (tab === 'equipos') c = equipos(D, m.h, m.a, m.c) + (fut ? juegoCara(D, m.h, m.a, ...await Promise.all([m.h, m.a].map(detalleEquipo))) : '');
+  else if (tab === 'equipos') c = equipos(D, m.h, m.a, m.c) + (fut ? mediasCara(D, m.h, m.a, await juego()) : '');
   else if (tab === 'jugadores') c = det ? jugadoresPartido(D, m, det) : await plantel(D, m, pr);
   else c = await historial(D, m);
   const lado = (id, cl) => `<div>${C.escudo(D, id, `xl ${cl}`)}<strong>${C.enlaceEq(D, id)}</strong>${C.racha(D.matches.filter(x => x.d < m.d), id)}</div>`;

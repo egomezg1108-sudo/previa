@@ -1,7 +1,8 @@
 import { esc, pct, num, botonFav, larga, pais } from '../util.js';
 import { resumenEquipo, acumulado } from '../analisis.js';
-import { jugadores, detalleEquipo } from '../datos.js';
+import { jugadores, detalleEquipo, juego as cargarJuego } from '../datos.js';
 import { juego } from './detalle.js';
+import { mediasEquipo } from './juego.js';
 import { lineas } from '../graficos.js';
 import * as C from '../componentes.js';
 const { titulo, nom } = C;
@@ -45,6 +46,7 @@ export async function equipo(D, [id]) {
   const liga = D.matches.filter(m => m.c === c), r = resumenEquipo(liga, id), pts = acumulado(liga, id), bal = x => x.join('-');
   const plant = Object.entries(J.players).filter(([, p]) => p.t === id).map(([k, p]) => ({ id: k, j: p, t: id }));
   const gol = J.lista.filter(x => x.t === id && x.c === c).sort((a, b) => b.g - a.g);
+  const temp = (await cargarJuego()).equipos?.[id];
   const con = Object.fromEntries(gol.map(x => [x.id, x]));
   return `${C.migas([[esc(D.comp[c].n), `#/liga/futbol/${c}`]])}<header class="cabp">${C.escudo(D, id, 'xl')}<div><h1>${nom(D, id)}</h1><p>${cs.map(x => `<a href="#/liga/futbol/${x}">${esc(D.comp[x].n)}</a>`).join(', ')} ${C.racha(D.matches, id)}</p></div>${botonFav(`e:${id}`, D.teams[id].n)}</header>
   <div class="lote">${r.n ? `<section class="panel">${titulo(`En ${esc(D.comp[c].n)}`, 'dato')}${C.datos([['Goles a favor por partido', num(r.gf, 2)], ['Goles en contra por partido', num(r.gc, 2)], ['Sin encajar', pct(r.cero)], ['Marcan los dos', pct(r.btts)], ['Más de 2,5 goles', pct(r.o25)], ['En casa (G-E-P)', bal(r.casa)], ['Fuera (G-E-P)', bal(r.fuera)], ['Partidos jugados', r.n]])}</section>` : ''}
@@ -52,6 +54,7 @@ export async function equipo(D, [id]) {
     <section class="panel">${titulo('Últimos 8 partidos', 'dato')}${C.forma(D, D.matches, id, 8)}</section>
     ${pts.length > 1 ? `<section class="panel">${titulo('Puntos acumulados', 'dato')}${lineas({ series: [{ n: D.teams[id].n, cl: 'l', y: pts }], que: 'Puntos acumulados', x: { nombre: 'Partido', de: i => `Partido ${i + 1}`, eje: i => `${i + 1}` } })}</section>` : ''}
     <section class="panel">${titulo('Clasificación', 'dato')}${C.tabla(D, m => m.c === c, 'Posiciones cercanas', [id]) || '<p class="nota">Aún no hay clasificación.</p>'}</section></div>
-  ${juego(D, await detalleEquipo(id))}
+  ${mediasEquipo(D, temp)}
+  ${juego(D, await detalleEquipo(id), !!temp)}
   <section>${titulo('Plantilla', 'dato')}${plant.length ? ['POR', 'DEF', 'MED', 'DEL', undefined].map(p => { const xs = plant.filter(x => x.j.p === p).sort((a, b) => (con[b.id]?.g ?? 0) - (con[a.id]?.g ?? 0) || a.j.n.localeCompare(b.j.n)); return xs.length ? `<h3 class="sub">${p ? { POR: 'Porteros', DEF: 'Defensas', MED: 'Centrocampistas', DEL: 'Delanteros' }[p] : 'Sin posición publicada'}</h3><div class="rejilla">${xs.map(x => C.filaJug(D, x, con[x.id] ? `<strong>${con[x.id].g}<small> goles</small></strong>` : '', esc(pais(x.j.c)))).join('')}</div>` : ''; }).join('') : '<p class="nota">La fuente no publica la plantilla.</p>'}<p class="nota">La plantilla se actualiza una vez por semana.</p></section></div>`;
 }

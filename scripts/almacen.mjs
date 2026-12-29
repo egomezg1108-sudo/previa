@@ -2,6 +2,7 @@ import { readFileSync, writeFileSync, renameSync, mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { ajustarFutbol, predecirFutbol } from '../public/js/modelo-futbol.js';
 import { parteMitad } from '../public/js/analisis.js';
+import { predecirJuego } from '../public/js/modelo-juego.js';
 import { ajustarNba, predecirNba } from '../public/js/modelo-nba.js';
 
 const dir = fileURLToPath(new URL('../public/data/', import.meta.url));
@@ -20,7 +21,7 @@ export function guardar(dep, datos) {
 
 const HORIZONTE = 8 * 864e5;
 /** Crea o renueva pronósticos de partidos por jugar. Los ya empezados no se tocan nunca. */
-export function pronosticar(dep, datos, ahora = new Date(), previos = []) {
+export function pronosticar(dep, datos, ahora = new Date(), previos = [], juego = null) {
   const base = dep === 'futbol' ? [...previos, ...datos.matches] : datos.matches;
   const t = +ahora, at = ahora.toISOString(), ajustes = {}, mitades = {};
   for (const m of datos.matches) {
@@ -30,7 +31,8 @@ export function pronosticar(dep, datos, ahora = new Date(), previos = []) {
       ? predecirFutbol(ajustes[m.c] ??= ajustarFutbol(base, m.c, ahora), m.h, m.a)
       : predecirNba(ajustes.nba ??= ajustarNba(base, ahora), m.h, m.a);
     if (dep === 'futbol') pr.mt = mitades[m.c] ??= Math.round(parteMitad(base, m.c) * 1e4) / 1e4;
-    datos.predictions[m.id] = { at, ...pr };
+    const j = dep === 'futbol' && predecirJuego(juego, m);
+    datos.predictions[m.id] = { at, ...pr, ...(j && { j }) };
   }
   return datos;
 }
