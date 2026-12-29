@@ -5,10 +5,11 @@ import { ajustarNba, predecirNba, normal } from '../public/js/modelo-nba.js';
 import { clasificacion, historial, probJugador } from '../public/js/analisis.js';
 import { pronosticar } from '../scripts/almacen.mjs';
 import { partidoFutbol, partidoNba } from '../scripts/fuentes.mjs';
-import { emparejar, buscarJugador } from '../scripts/detalle.mjs';
-import { leerCsv } from '../scripts/juego.mjs';
+import { emparejar, buscarJugador, totales } from '../scripts/detalle.mjs';
+import { esperarJugador } from '../public/js/modelo-jugador.js';
+import { leerCsv, conParadas } from '../scripts/juego.mjs';
 import { superar } from '../public/js/modelo-juego.js';
-import { medias, sumas } from '../public/js/detalle.js';
+import { medias, sumas, JUGADOR } from '../public/js/detalle.js';
 import { demoFutbol, demoNba } from '../scripts/demo.mjs';
 
 const ahora = new Date('2026-12-29T12:00:00Z');
@@ -95,4 +96,12 @@ test('juego: el CSV descarta cuotas y las líneas son coherentes', () => {
 test('un dato que falta no cuenta como cero', () => {
   const m = medias([[10, null], [20, 4]]);
   assert.equal(m[0], 15); assert.equal(m[1], 4); assert.equal(medias([[null]])[0], null); assert.equal(sumas([[null]])[0], null);
+});
+test('jugadores: sin 5 partidos no hay estimación y un rival blando la sube', () => {
+  const v = JUGADOR.map((_, i) => (i === 0 ? 90 : i === 1 ? 3 : 1)), filas = n => Array.from({ length: n }, () => [1, v]);
+  assert.equal(esperarJugador(filas(4), 'tiros', 'DEL'), null); assert.equal(esperarJugador(filas(9), 'tiros', 'POR'), null);
+  const x = esperarJugador(filas(9), 'tiros', 'DEL');
+  assert.ok(x > 1.72 && x < 3 && esperarJugador(filas(9), 'tiros', 'DEL', 1.3) > x);
+  assert.deepEqual(conParadas({ puerta: [5, 3], g: [2, 1] }).paradas, [2, 3]);
+  assert.equal(totales({ f1: { j: { j1: [['a', 1, v], ['b', 0, v]] } } }).j1[2][1], 6);
 });

@@ -32,6 +32,8 @@ export const juego = () => una('juego', async () => { try { return await json('j
 
 /** Partidos con estadísticas detalladas guardadas. */
 export const detalles = () => una('detalles', async () => { try { const d = await json('detalles'); return { desde: d.desde, ids: new Set(d.ids), equipos: new Set(Object.values(d.eq)) }; } catch { return { desde: null, ids: new Set(), equipos: new Set() }; } });
+/** Totales por jugador de los partidos guardados. */
+export const rendimientos = () => una('rendimiento', async () => { try { return await json('rendimiento'); } catch { return {}; } });
 export const detallePartido = async id => ((await detalles()).ids.has(id) ? una(`partidos/${id}`, () => json(`partidos/${id}`)) : null);
 export const detalleEquipo = async id => ((await detalles()).equipos.has(id) ? una(`equipos/${id}`, () => json(`equipos/${id}`)) : null);
 
@@ -40,6 +42,6 @@ export async function renovar(dep) {
   const viejo = await cargar(dep), nuevo = preparar(await json(dep), dep);
   if (nuevo.updatedAt === viejo.updatedAt) return false;
   memoria.set(dep, Promise.resolve(nuevo));
-  for (const k of memoria.keys()) if (k === 'jugadores' || k === 'detalles' || k === 'juego' || k.startsWith('equipos/')) memoria.delete(k);
+  for (const k of memoria.keys()) if (k === 'jugadores' || k === 'detalles' || k === 'juego' || k === 'rendimiento' || k.startsWith('equipos/')) memoria.delete(k);
   return true;
 }

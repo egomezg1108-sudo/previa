@@ -9,6 +9,9 @@ export const ARCHIVOS = { PL: 'E0', PD: 'SP1', BL1: 'D1', SA: 'I1', FL1: 'F1', P
 export const COLUMNAS = { tiros: ['HS', 'AS'], puerta: ['HST', 'AST'], corners: ['HC', 'AC'], faltas: ['HF', 'AF'], tarjetas: ['HY', 'AY', 'HR', 'AR'] };
 const cache = fileURLToPath(new URL('../.cache/', import.meta.url));
 
+/** Paradas de cada equipo: tiros a puerta que recibió menos goles que encajó. */
+export const conParadas = m => ({ ...m, paradas: m.puerta && [Math.max(0, m.puerta[1] - m.g[1]), Math.max(0, m.puerta[0] - m.g[0])] });
+
 /** Lee un CSV y se queda solo con equipos, fecha y estadísticas. Las cuotas se descartan aquí. */
 export function leerCsv(texto, comp, temporada) {
   const [cab, ...filas] = texto.replace(/^\uFEFF/, '').trim().split(/\r?\n/).map(l => l.split(','));
@@ -19,7 +22,7 @@ export function leerCsv(texto, comp, temporada) {
       const x = [n(f, h), n(f, v)];
       r[k] = x.includes(null) ? null : h2 ? [x[0] + (n(f, h2) ?? 0), x[1] + (n(f, v2) ?? 0)] : x;
     }
-    return r;
+    return conParadas(r);
   });
 }
 
@@ -54,7 +57,9 @@ export function relacionar(csv, nuestros) {
 }
 
 const red = (x, n = 4) => Math.round(x * 10 ** n) / 10 ** n;
-const LINEA = { corners: 9.5, tarjetas: 3.5, faltas: 23.5 };
+const LINEA = { corners: 9.5, tarjetas: 3.5, faltas: 23.5, paradas: 2.5 };
+// Las paradas se publican por portería, así que se comprueban por portería y no por partido.
+const POR_EQUIPO = new Set(['paradas']);
 /** Repite dos temporadas sin mirar al futuro: la anterior mide la dispersión y la actual, el acierto. */
 function comprobar(porLiga, k, actual) {
   const correr = t => Object.values(porLiga).flatMap(ms => {
@@ -68,12 +73,13 @@ function comprobar(porLiga, k, actual) {
   const antes = correr(actual - 1), hoy = correr(actual), f = fi(antes, 0), fb = fi(antes, 1), l = LINEA[k];
   const ll = (p, y) => -Math.log(Math.min(0.999, Math.max(0.001, y ? p : 1 - p)));
   let e = 0, eb = 0; const tr = {};
-  for (const [x, b, y] of hoy) {
-    const o = y[0] + y[1] > l, p = superar(x[0] + x[1], f[0], l);
-    e += ll(p, o); eb += ll(superar(b[0] + b[1], fb[0], l), o);
+  const uno = POR_EQUIPO.has(k), i = uno ? 1 : 0, casos = uno ? hoy.flatMap(([x, b, y]) => [0, 1].map(j => [x[j], b[j], y[j]])) : hoy.map(c => c.map(([h, v]) => h + v));
+  for (const [x, b, y] of casos) {
+    const o = y > l, p = superar(x, f[i], l);
+    e += ll(p, o); eb += ll(superar(b, fb[i], l), o);
     const q = tr[p < 0.4 ? 0 : p < 0.5 ? 1 : p < 0.6 ? 2 : 3] ??= [0, 0, 0]; q[0]++; q[1] += p; q[2] += o;
   }
-  const n = hoy.length;
+  const n = casos.length;
   return { fi: f.map(x => red(x)), val: n && { n, l, error: red(e / n), base: red(eb / n), tramos: [0, 1, 2, 3].map(i => (tr[i] ? [tr[i][0], red(tr[i][1] / tr[i][0]), red(tr[i][2] / tr[i][0])] : [0, null, null])) } };
 }
 
@@ -85,7 +91,7 @@ export function resumir(csv, datos, ahora = new Date()) {
   for (const k of PREVISTAS) { const x = comprobar(porLiga, k, actual); r.fi[k] = x.fi; r.validacion[k] = x.val; }
   for (const [c, ms] of Object.entries(porLiga)) {
     r.ligas[c] = {};
-    for (const k of PREVISTAS) {
+    for (const k of Object.keys(AJUSTE)) {
       const a = ajustarJuego(ms, k, ahora, AJUSTE[k]);
       r.ligas[c][k] = { mh: red(a.mh), ma: red(a.ma), eq: Object.fromEntries(Object.entries(a.eq).filter(([n]) => ids[`${c}|${n}`]).map(([n, e]) => [ids[`${c}|${n}`], [red(e[0]), red(e[1]), e[2]]])) };
     }
@@ -94,7 +100,7 @@ export function resumir(csv, datos, ahora = new Date()) {
       const id = ids[`${c}|${n}`];
       if (!id) { console.log(`  sin relacionar: ${n} (${c})`); continue; }
       const med = xs => (xs.length ? red(xs.reduce((a, b) => a + b) / xs.length, 2) : null), e = { c };
-      for (const k of Object.keys(COLUMNAS)) {
+      for (const k of [...Object.keys(COLUMNAS), 'paradas']) {
         const L = hoy.filter(m => m.h === n && m[k]).map(m => m[k]), V = hoy.filter(m => m.a === n && m[k]).map(m => m[k]);
         e.n = Math.max(e.n ?? 0, L.length + V.length);
         e[k] = [med([...L.map(x => x[0]), ...V.map(x => x[1])]), med([...L.map(x => x[1]), ...V.map(x => x[0])]), med(L.map(x => x[0])), med(V.map(x => x[1]))]; // a favor, en contra, en casa, fuera

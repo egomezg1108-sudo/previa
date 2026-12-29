@@ -36,9 +36,14 @@ export function superar(m, fi, linea) {
   return Math.min(1, Math.max(0, 1 - s));
 }
 
-// Elegidos con la temporada 2025-26 y comprobados con la 2026-27. Los tiros no se predicen: ahí el modelo se quedaba corto.
-export const AJUSTE = { corners: { vida: 600, freno: 20 }, tarjetas: { vida: 600, freno: 40 }, faltas: { vida: 150, freno: 5 } };
-export const PREVISTAS = Object.keys(AJUSTE);
+// Elegidos con la temporada 2025-26 y comprobados con la 2026-27. Los tiros por equipo no se publican, porque el modelo se quedaba corto; su fuerza relativa solo ajusta a los jugadores.
+export const AJUSTE = { corners: { vida: 600, freno: 20 }, tarjetas: { vida: 600, freno: 40 }, faltas: { vida: 150, freno: 5 }, paradas: { vida: 600, freno: 20 }, tiros: { vida: 150, freno: 5 }, puerta: { vida: 300, freno: 10 } };
+export const PREVISTAS = ['corners', 'tarjetas', 'faltas', 'paradas'];
+/** Cuánto sube o baja una estadística de `id` en este partido frente a lo que suele hacer. */
+export function factorRival(J, m, id, k) {
+  const l = J?.ligas?.[m.c]?.[k], casa = m.h === id, r = l?.eq[casa ? m.a : m.h];
+  return r ? (casa ? l.mh : l.ma) / ((l.mh + l.ma) / 2) * r[1] : 1;
+}
 /** Valores esperados de un partido, o null si falta algún equipo o tiene menos de 5 partidos. */
 export function predecirJuego(J, m) {
   const r = {};

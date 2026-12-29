@@ -2,8 +2,8 @@ import { esc, pct, num, larga, corta, cap, horaDe, conHora, clave } from '../uti
 import { mercados } from '../modelo-futbol.js';
 import { DESV_TOTAL } from '../modelo-nba.js';
 import { parteMitad, resumenEquipo, acumulado, probJugador, real, favorito } from '../analisis.js';
-import { anterior, jugadores, detalles, detallePartido, juego } from '../datos.js';
-import { probJuego, mediasCara } from './juego.js';
+import { anterior, jugadores, detalles, detallePartido, detalleEquipo, juego } from '../datos.js';
+import { probJuego, mediasCara, tablaJuego } from './juego.js';
 import { estadisticas, alineaciones, jugadoresPartido, desde } from './detalle.js';
 import { lineas, golesTotales } from '../graficos.js';
 import * as C from '../componentes.js';
@@ -53,7 +53,9 @@ async function plantel(D, m, pr) {
     const xs = J.lista.filter(x => x.c === m.c && x.t === id).sort((a, b) => b.g - a.g || a.pj - b.pj).slice(0, 8), media = resumenEquipo(D.matches.filter(x => x.c === m.c), id).gf;
     return `<section class="panel">${titulo(nom(D, id), 'dato', 'h2')}${xs.length ? `<div class="scroll"><table><thead><tr><th scope="col">Jugador</th><th scope="col"><abbr title="Partidos jugados">PJ</abbr></th><th scope="col">Goles</th><th scope="col"><abbr title="Asistencias">Asist.</abbr></th>${futuro ? '<th scope="col">Marca</th>' : ''}</tr></thead><tbody>${xs.map(x => { const p = futuro ? probJugador(x.g, x.pj, xg, media) : null; return `<tr><td><a href="#/jugador/futbol/${esc(x.id)}">${esc(x.j?.n)}</a></td><td>${x.pj ?? '–'}</td><td><strong>${x.g}</strong></td><td>${x.a ?? '–'}</td>${futuro ? `<td>${p == null ? '–' : `<strong class="t${cl}">${pct(p)}</strong>`}</td>` : ''}</tr>`; }).join('')}</tbody></table></div>` : '<p class="nota">La fuente no publica goleadores de este equipo en esta competición.</p>'}</section>`;
   };
+  const JJ = futuro ? await juego() : null, tj = futuro ? await Promise.all([m.h, m.a].map(async id => tablaJuego(D, m, id, await detalleEquipo(id), J.players, JJ))) : [];
   return `<div class="dos">${col(m.h, pr?.xg[0], 'l')}${col(m.a, pr?.xg[1], 'v')}</div>
+    ${futuro ? (tj.some(Boolean) ? `<div class="dos">${tj.join('')}</div>` : '<p class="corta">Tiros y faltas por jugador: aún no hay datos suficientes. Aparecerán cuando tengamos 5 partidos guardados de cada uno. Las paradas de cada portería están en «Probabilidades».</p>') : ''}
     ${futuro ? `<p class="panel nota">${C.tipo('estimacion')} «Marca» es la probabilidad de que el jugador marque <strong>si juega</strong>. Sale de sus goles por partido y de los goles que esperamos de su equipo. No sabemos si será titular ni si está lesionado, y todavía no hemos podido comprobar su acierto. Con menos de 5 partidos no la calculamos.</p>` : ''}
     <p class="nota">La fuente solo publica jugadores que ya han marcado en la competición. Un guion significa que no hay dato.</p>`;
 }

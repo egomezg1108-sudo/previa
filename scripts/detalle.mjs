@@ -2,7 +2,7 @@
 // El plan gratuito solo deja ver ayer, hoy y mañana (100 consultas al día), así que cada partido se guarda para siempre.
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { EQUIPO, JUGADOR } from '../public/js/detalle.js';
+import { EQUIPO, JUGADOR, sumas } from '../public/js/detalle.js';
 
 export const LIGAS = { PL: 39, PD: 140, BL1: 78, SA: 135, FL1: 61, CL: 2, PPL: 94, DED: 88 };
 const API = 'https://v3.football.api-sports.io', RESERVA = 8;
@@ -68,6 +68,9 @@ export function traducir(x, players) {
   };
 }
 
+/** Totales por jugador para la clasificación: [equipo, partidos, sumas]. */
+export const totales = eq => Object.fromEntries(Object.entries(eq).flatMap(([t, e]) => Object.entries(e.j).map(([id, xs]) => [id, [t, xs.length, sumas(xs.map(x => x[2]))]])));
+
 /** Un archivo por equipo con lo necesario para su ficha y las de sus jugadores. */
 export function agrupar(ids, por, leerPartido) {
   const eq = {};
@@ -120,7 +123,9 @@ export async function detalles(clave, datos, players, ahora = new Date()) {
     }
   } finally { // lo ya descargado se conserva aunque algo falle a mitad
     const por = Object.fromEntries(datos.matches.map(m => [m.id, m]));
-    for (const [t, e] of Object.entries(agrupar(ind.ids, por, id => abrir(`partidos/${id}`)))) json(`equipos/${t}`, e);
+    const eq = agrupar(ind.ids, por, id => abrir(`partidos/${id}`));
+    for (const [t, e] of Object.entries(eq)) json(`equipos/${t}`, e);
+    json('rendimiento', totales(eq));
     ind.updatedAt = ahora.toISOString(); json('detalles', ind);
   }
 }
