@@ -2,11 +2,11 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'">
-<title>Previa: probabilidades de fútbol, explicadas</title>
-<meta name="description" content="Probabilidades de cada partido, con el cálculo a la vista y todos los aciertos y fallos publicados.">
-<meta name="theme-color" content="#ffffff">
+<title>Previa: fútbol en datos</title>
+<meta name="description" content="Probabilidades, estadísticas y jugadores de las grandes ligas europeas, con el cálculo a la vista y todos los aciertos y fallos publicados.">
+<meta name="theme-color" content="#08090b">
 <link rel="icon" href="favicon.svg">
 <link rel="stylesheet" href="css/estilo.css">
 <script type="module" src="js/app.js"></script>
@@ -14,15 +14,16 @@
 <body>
 <a class="saltar" href="#contenido" data-saltar>Ir al contenido</a>
 <header class="cab">
-  <div class="cab-in">
-    <a class="marca" href="#/partidos/futbol" aria-label="Previa, inicio"><img src="favicon.svg" alt="" width="28" height="28">Previa</a>
-    <div class="deporte" role="group" aria-label="Deporte" id="deporte"></div>
-    <nav aria-label="Principal" id="nav"></nav>
-  </div>
+  <a class="marca" href="#/inicio/futbol" aria-label="Previa, inicio"><img src="favicon.svg" alt="" width="30" height="30"><span>Previa</span></a>
+  <div class="buscador" id="buscador" role="search"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 18a7 7 0 100-14 7 7 0 000 14zM20 20l-4-4"/></svg><input id="q" type="search" placeholder="Equipo, jugador o liga" aria-label="Buscar equipo, jugador o competición" autocomplete="off" spellcheck="false"><div id="resultados" class="resultados" hidden></div></div>
+  <div class="deporte" role="group" aria-label="Deporte" id="deporte" hidden></div>
 </header>
+<nav class="menu-p" aria-label="Principal" id="nav"></nav>
+<div class="cuerpo">
 <div id="aviso"></div>
-<main id="contenido" tabindex="-1"><p class="vacio">Cargando partidos…</p></main>
+<main id="contenido" tabindex="-1"><div class="cargando" role="status"><span class="sr">Cargando datos</span><i></i><i></i><i></i></div></main>
 <footer class="pie" id="pie"></footer>
+</div>
 <noscript><p class="vacio">Previa necesita JavaScript para mostrar los partidos.</p></noscript>
 </body>
 </html>

@@ -2,7 +2,8 @@ name: Actualizar y publicar
 
 on:
   schedule:
-    - cron: '17 */3 * * *'   # cada 3 horas
+    - cron: '17 11-23 * * *'   # cada hora cuando suele haber partidos (UTC)
+    - cron: '17 3,8 * * *'
   workflow_dispatch:
   push:
     branches: [main]

@@ -74,3 +74,20 @@ export function predecirFutbol(aj, h, a) {
     n: [H.n, A.n],
   };
 }
+
+/** Probabilidades derivadas de los goles esperados. `mt`: parte de los goles que cae en la primera mitad. */
+export function mercados(xg, mt) {
+  const M = marcadores(...xg), suma = (N, f) => N.reduce((t, fila, i) => t + fila.reduce((s, x, j) => s + (f(i, j) ? x : 0), 0), 0);
+  const D = marcadores(xg[0] * mt, xg[1] * mt);
+  return {
+    M,
+    total: [0, 1, 2, 3, 4, 5].map(k => suma(M, (i, j) => i + j === k)).concat(suma(M, (i, j) => i + j > 5)),
+    mas: l => suma(M, (i, j) => i + j > l),
+    local: l => suma(M, i => i > l), visita: l => suma(M, (i, j) => j > l),
+    btts: suma(M, (i, j) => i && j),
+    cero: [suma(M, (i, j) => j === 0), suma(M, i => i === 0)],
+    dos: [suma(M, (i, j) => i - j > 1), suma(M, (i, j) => j - i > 1)],
+    uno: suma(M, (i, j) => i > j), equis: suma(M, (i, j) => i === j),
+    descanso: { r: [suma(D, (i, j) => i > j), suma(D, (i, j) => i === j), suma(D, (i, j) => i < j)], mas: l => suma(D, (i, j) => i + j > l) },
+  };
+}

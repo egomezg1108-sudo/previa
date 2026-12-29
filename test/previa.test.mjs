@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ajustarFutbol, predecirFutbol, marcadores } from '../public/js/modelo-futbol.js';
+import { ajustarFutbol, predecirFutbol, marcadores, mercados } from '../public/js/modelo-futbol.js';
 import { ajustarNba, predecirNba, normal } from '../public/js/modelo-nba.js';
-import { clasificacion, historial } from '../public/js/analisis.js';
+import { clasificacion, historial, probJugador } from '../public/js/analisis.js';
 import { pronosticar } from '../scripts/almacen.mjs';
 import { partidoFutbol, partidoNba } from '../scripts/fuentes.mjs';
 import { demoFutbol, demoNba } from '../scripts/demo.mjs';
@@ -59,4 +59,18 @@ test('la clasificación cuadra', () => {
   assert.equal(t.length, 12);
   assert.equal(t.reduce((a, x) => a + x.gf - x.gc, 0), 0);
   assert.equal(t.reduce((a, x) => a + x.g - x.p, 0), 0);
+});
+test('los mercados de goles son coherentes entre sí', () => {
+  const k = mercados([1.6, 1.1], 0.45), M = marcadores(1.6, 1.1);
+  cerca(k.total.reduce((a, b) => a + b), 1); cerca(k.descanso.r.reduce((a, b) => a + b), 1);
+  cerca(k.mas(2), 1 - k.total[0] - k.total[1] - k.total[2]);
+  cerca(k.cero[1], 1 - k.local(0)); cerca(k.cero[0], 1 - k.visita(0)); // no encajar = el rival no marca
+  cerca(k.uno, M.flatMap((f, i) => f.filter((_, j) => i > j)).reduce((a, b) => a + b, 0));
+  assert.ok(k.mas(1) > k.mas(2) && k.descanso.mas(0) < k.mas(0));
+});
+test('no se estima a un jugador sin datos suficientes', () => {
+  assert.equal(probJugador(3, 4, 1.5, 1.5), null);
+  assert.equal(probJugador(null, 17, 1.5, 1.5), null);
+  const p = probJugador(16, 17, 1.5, 1.5);
+  assert.ok(p > 0.4 && p < 0.65 && probJugador(16, 17, 2.5, 1.5) > p);
 });

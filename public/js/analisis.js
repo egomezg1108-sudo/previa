@@ -47,3 +47,39 @@ export function tramos(hist, cortes) {
     return { min, max, n: xs.length, previsto: xs.length ? med(x => x.prob) : null, real: xs.length ? med(x => +x.ok) : null };
   });
 }
+
+/** Parte de los goles marcada antes del descanso, con un punto de partida del 44%. */
+export function parteMitad(ms, comp) {
+  let a = 44, b = 100;
+  for (const m of ms) if (m.c === comp && m.s === 'fin' && m.h1 != null) { a += m.h1 + m.a1; b += m.hg + m.ag; }
+  return a / b;
+}
+
+export function resumenEquipo(ms, id) {
+  const xs = jugados(ms, id), n = xs.length, casa = xs.filter(m => m.h === id), fuera = xs.filter(m => m.a === id);
+  const med = f => (n ? xs.reduce((t, m) => t + f(m, m.h === id), 0) / n : 0);
+  const bal = l => ['G', 'E', 'P'].map(k => l.filter(m => signo(m, id) === k).length);
+  return {
+    xs, n, casa: bal(casa), fuera: bal(fuera), bal: bal(xs),
+    gf: med((m, c) => (c ? m.hg : m.ag)), gc: med((m, c) => (c ? m.ag : m.hg)),
+    cero: med((m, c) => +((c ? m.ag : m.hg) === 0)), sin: med((m, c) => +((c ? m.hg : m.ag) === 0)),
+    btts: med(m => +(m.hg > 0 && m.ag > 0)), o25: med(m => +(m.hg + m.ag > 2)),
+    g1: med((m, c) => (c ? m.h1 : m.a1) ?? 0),
+  };
+}
+
+/** Puntos acumulados partido a partido. */
+export function acumulado(ms, id) {
+  let t = 0;
+  return jugados(ms.filter(m => m.lg), id).reverse().map(m => (t += { G: 3, E: 1, P: 0 }[signo(m, id)]));
+}
+
+/**
+ * Probabilidad de que un jugador marque (o asista) SI JUEGA. Su media se acerca a un valor bajo
+ * cuando ha jugado poco y se ajusta a los goles que esperamos de su equipo.
+ */
+export function probJugador(cantidad, partidos, xgEquipo, mediaEquipo) {
+  if (!partidos || partidos < 5 || cantidad == null || !mediaEquipo) return null;
+  const media = (cantidad + 6 * 0.12) / (partidos + 6);
+  return 1 - Math.exp(-media * Math.min(2, Math.max(0.5, xgEquipo / mediaEquipo)));
+}
