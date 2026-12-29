@@ -5,6 +5,8 @@ import { ajustarNba, predecirNba, normal } from '../public/js/modelo-nba.js';
 import { clasificacion, historial, probJugador } from '../public/js/analisis.js';
 import { pronosticar } from '../scripts/almacen.mjs';
 import { partidoFutbol, partidoNba } from '../scripts/fuentes.mjs';
+import { emparejar, buscarJugador } from '../scripts/detalle.mjs';
+import { medias, sumas } from '../public/js/detalle.js';
 import { demoFutbol, demoNba } from '../scripts/demo.mjs';
 
 const ahora = new Date('2026-12-29T12:00:00Z');
@@ -73,4 +75,17 @@ test('no se estima a un jugador sin datos suficientes', () => {
   assert.equal(probJugador(null, 17, 1.5, 1.5), null);
   const p = probJugador(16, 17, 1.5, 1.5);
   assert.ok(p > 0.4 && p < 0.65 && probJugador(16, 17, 2.5, 1.5) > p);
+});
+test('estadísticas: empareja partidos y no enlaza jugadores dudosos', () => {
+  const teams = { f1: { n: 'Porto' }, f2: { n: 'CD Nacional' }, f3: { n: 'Braga' } };
+  const ms = [{ id: 'A', c: 'PPL', d: '2026-12-28T20:00:00.000Z', h: 'f1', a: 'f2', hg: 3, ag: 1 }, { id: 'B', c: 'PPL', d: '2026-12-28T20:00:00.000Z', h: 'f3', a: 'f2', hg: 3, ag: 1 }];
+  const x = { fixture: { date: '2026-12-28T20:15:00+00:00' }, league: { id: 94 }, score: { fulltime: { home: 3, away: 1 } }, teams: { home: { id: 7, name: 'FC Porto' }, away: { id: 8, name: 'Nacional' } } };
+  assert.equal(emparejar(x, ms, teams).id, 'A');
+  assert.equal(emparejar({ ...x, score: { fulltime: { home: 2, away: 1 } } }, ms, teams), null);
+  const p = [{ id: 1, k: 'joao silva' }, { id: 2, k: 'jose silva' }, { id: 3, k: 'erling haaland' }];
+  assert.equal(buscarJugador('E. Haaland', p), 3); assert.equal(buscarJugador('J. Silva', p), null); assert.equal(buscarJugador('João Silva', p), 1); assert.equal(buscarJugador('M. Haaland', p), null);
+});
+test('un dato que falta no cuenta como cero', () => {
+  const m = medias([[10, null], [20, 4]]);
+  assert.equal(m[0], 15); assert.equal(m[1], 4); assert.equal(medias([[null]])[0], null); assert.equal(sumas([[null]])[0], null);
 });

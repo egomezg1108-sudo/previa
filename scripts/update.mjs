@@ -1,5 +1,6 @@
 // Descarga datos reales y guarda pronósticos. Sin clave, ese deporte se queda como está.
 import { existsSync } from 'node:fs';
+import { detalles } from './detalle.mjs';
 import { leer, guardar, pronosticar, validar } from './almacen.mjs';
 import { COMPETICIONES, partidoFutbol, partidoNba, jugador } from './fuentes.mjs';
 
@@ -137,5 +138,11 @@ for (const [dep, variable, bajar] of [['futbol', 'FOOTBALL_DATA_KEY', futbol], [
     datos.updatedAt = ahora.toISOString();
     guardar(dep, pronosticar(dep, datos, ahora, leer('temporada-anterior')?.matches));
   } catch (e) { fallo = true; console.error(`${dep}: error, ${e.message}. Se conservan los datos anteriores.`); }
+}
+const detalle = process.env.API_FOOTBALL_KEY?.trim();
+if (detalle && leer('futbol')?.mode === 'real') {
+  console.log('estadísticas de partidos: descargando…');
+  try { await detalles(detalle, leer('futbol'), leer('jugadores')?.players ?? {}); }
+  catch (e) { fallo = true; console.error(`estadísticas de partidos: ${e.message}. Se conserva lo guardado.`); }
 }
 if (fallo) process.exitCode = 1;

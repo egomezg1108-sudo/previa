@@ -1,8 +1,8 @@
-import { esc, pct, num, corta, icono } from '../util.js';
+import { esc, pct, num, larga, icono } from '../util.js';
 import { ajustarFutbol, predecirFutbol } from '../modelo-futbol.js';
 import { ajustarNba, predecirNba, DESV_MARGEN } from '../modelo-nba.js';
 import { historial, tramos, parteMitad } from '../analisis.js';
-import { anterior } from '../datos.js';
+import { anterior, detalles } from '../datos.js';
 import { probabilidades, equipos, cifras } from './partido.js';
 import * as C from '../componentes.js';
 const { nom, titulo } = C;
@@ -49,14 +49,14 @@ export const metodo = (D, _, lista) => `<header class="cabp"><h1>Cómo funciona<
   <section><h2>Las reglas del historial</h2><p>Un pronóstico puede actualizarse hasta que empieza el partido. Desde ese momento queda fijo. En fútbol cuenta el resultado a los 90 minutos, sin prórroga ni penaltis.</p></section></div>`;
 
 const SI = 'Disponible', PARTE = 'Parcial', NO = 'No disponible';
-const COB = [
+const COB = det => [
   ['Resultados, descanso y calendario', SI, 'football-data.org'], ['Clasificación, forma y enfrentamientos', SI, 'Calculado con los resultados'], ['Probabilidades de resultado y goles', SI, 'Modelo propio'],
   ['Marcador en juego', PARTE, 'Llega con retraso y sin minuto'], ['Goles, asistencias y penaltis por jugador', PARTE, 'Solo quienes ya han marcado'], ['Plantillas, edad y posición', SI, 'Actualización semanal'],
-  ['Alineaciones, sustituciones y minuto a minuto', NO, 'Requiere otro proveedor'], ['Tarjetas, faltas y córners', NO, 'Requiere otro proveedor'], ['Tiros, posesión y pases', NO, 'Requiere otro proveedor'],
-  ['Entradas, duelos, paradas y demás datos por jugador', NO, 'Requiere otro proveedor'], ['Lesiones y sanciones', NO, 'Requiere otro proveedor'], ['Fotografías de jugadores', NO, 'Requiere otro proveedor y derechos de uso'],
+  ...['Alineaciones, sustituciones y eventos', 'Tiros, córners, faltas y tarjetas', 'Posesión y pases', 'Entradas, duelos, paradas y minutos por jugador'].map(t => (det.desde ? [t, PARTE, `API-Football, solo partidos desde el ${larga(det.desde)}`] : [t, NO, 'Requiere otro proveedor'])),
+  ['Probabilidades de córners y tarjetas', NO, 'Faltan partidos guardados para calcularlas'], ['Minuto a minuto', NO, 'Requiere un plan de pago y un servidor'], ['Lesiones y sanciones', NO, 'Requiere otro proveedor'], ['Fotografías de jugadores', NO, 'Requiere otro proveedor y derechos de uso'],
   ['Europa League, Conference League y copas nacionales', NO, 'Fuera del plan actual'], ['Bélgica, Turquía, Arabia Saudí, MLS y Sudáfrica', NO, 'Fuera del plan actual'],
 ];
-export const cobertura = () => `<header class="cabp"><h1>Cobertura de datos</h1><p>Qué podemos mostrar hoy y qué no. Cuando un dato no existe, lo decimos en lugar de inventarlo.</p></header>
-  <section class="panel"><div class="scroll"><table class="cob"><thead><tr><th scope="col">Dato</th><th scope="col" class="iz">Estado</th><th scope="col" class="iz">Detalle</th></tr></thead><tbody>${COB.map(([a, b, c]) => `<tr><th scope="row">${a}</th><td class="iz"><span class="est ${b === SI ? 'ok' : b === PARTE ? 'me' : ''}">${b}</span></td><td class="iz">${c}</td></tr>`).join('')}</tbody></table></div></section>`;
+export const cobertura = async () => `<header class="cabp"><h1>Cobertura de datos</h1><p>Qué podemos mostrar hoy y qué no. Cuando un dato no existe, lo decimos en lugar de inventarlo.</p></header>
+  <section class="panel"><div class="scroll"><table class="cob"><thead><tr><th scope="col">Dato</th><th scope="col" class="iz">Estado</th><th scope="col" class="iz">Detalle</th></tr></thead><tbody>${COB(await detalles()).map(([a, b, c]) => `<tr><th scope="row">${a}</th><td class="iz"><span class="est ${b === SI ? 'ok' : b === PARTE ? 'me' : ''}">${b}</span></td><td class="iz">${c}</td></tr>`).join('')}</tbody></table></div></section>`;
 
 export const mas = D => `<header class="cabp"><h1>Más</h1></header><div class="hoja menu">${[['comparar', 'Comparar equipos'], ['aciertos', 'Aciertos y fallos'], ['metodo', 'Cómo funciona'], ['cobertura', 'Cobertura de datos']].map(([k, t]) => `<a href="#/${k}/${D.dep}">${t}${icono('der')}</a>`).join('')}</div>`;

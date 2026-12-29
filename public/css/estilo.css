@@ -144,3 +144,13 @@ main.entra>*{animation:entra .28s var(--e)}@keyframes entra{from{opacity:.35;tra
   .cuerpo{margin-left:var(--lado);padding-bottom:0}main,.pie{padding-inline:2rem}.marca{width:calc(var(--lado) - 1rem)}.cab{padding-right:2rem}.buscador{margin-left:1rem;margin-right:auto}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* Partido con estadísticas */
+.campo{position:relative;height:min(170vw,46rem);max-width:34rem;width:100%;margin:auto;border:1px solid var(--linea2);border-radius:var(--r);overflow:hidden;background:linear-gradient(#141d0c,#0f1410 50%,#141d0c)}
+.campo::before{content:"";position:absolute;inset:50% 0 auto;border-top:1px solid var(--linea2)}.campo>b{position:absolute;left:50%;top:50%;width:6rem;height:6rem;translate:-50% -50%;border:1px solid var(--linea2);border-radius:50%}
+.campo span{position:absolute;translate:-50% -50%;display:grid;justify-items:center;gap:2px;width:19%;font-size:.75rem;font-weight:600;line-height:1.15;text-align:center;overflow-wrap:anywhere}
+.campo i{display:grid;place-items:center;width:1.75rem;height:1.75rem;border-radius:50%;font-style:normal;font-weight:750;font-size:.8125rem;color:var(--neg)}.campo .l i{background:var(--azul)}.campo .v i{background:var(--naranja)}
+.xi{list-style:none;padding:0;display:grid;font-size:.9375rem}.xi li{display:flex;gap:.625rem;padding:.375rem 0;border-bottom:1px solid var(--linea)}.xi li:last-child{border:0}.xi b{width:1.5rem;color:var(--t2);text-align:right}.xi small{margin-left:auto;color:var(--t2)}.xi a{text-decoration:none}.xi a:hover{text-decoration:underline}
+.evs{list-style:none;margin:0;padding:0;display:grid;font-size:.9375rem}.evs li{display:grid;grid-template-columns:3.25rem 1fr;gap:.5rem;padding:.4375rem 0;border-bottom:1px solid var(--linea)}.evs li:last-child{border:0}.evs b{color:var(--t2);font-weight:600}.evs small{display:block;color:var(--t2)}
+.evs strong::before{content:"";display:inline-block;width:.625rem;height:.625rem;border-radius:3px;margin-right:.4375rem}.evs .h strong::before{background:var(--azul)}.evs .a strong::before{background:var(--naranja)}.evs .e-cambio strong{font-weight:500;color:var(--t2)}.evs .e-gol strong,.evs .e-penalti strong,.evs .e-propia strong{color:var(--lima)}.evs .e-amarilla strong{color:var(--ambar)}.evs .e-roja strong{color:var(--rojo)}
+.fija td:first-child,.fija th:first-child{position:sticky;left:0;background:var(--f1);min-width:9rem;z-index:1}.fija td small{color:var(--t2);font-weight:500}.lista dd small{font-size:.8125rem;color:var(--t2);font-weight:500;letter-spacing:0}

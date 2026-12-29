@@ -97,7 +97,6 @@ export const vacio = (t, extra = '') => `<div class="panel vacio"><p>${t}</p>${e
 export const filaJug = (D, x, extra, sub) => `<a class="jug" href="#/jugador/futbol/${esc(x.id)}"><span class="avatar" aria-hidden="true">${esc((x.j?.n ?? '?').split(' ').map(p => p[0]).slice(0, 2).join(''))}</span><span><b>${esc(x.j?.n)}</b><small>${sub ?? `${nom(D, x.t)}${x.j?.p ? ` · ${POSICION[x.j.p]}` : ''}`}</small></span>${extra}</a>`;
 export const POSICION = { POR: 'Portero', DEF: 'Defensa', MED: 'Centrocampista', DEL: 'Delantero' };
 
-export const FALTA = ['Alineaciones y sustituciones', 'Tarjetas y faltas', 'Córners', 'Tiros y tiros a puerta', 'Minuto a minuto'];
-export const avisoFalta = () => `<details class="falta"><summary>Qué falta en esta ficha</summary><p>Nuestra fuente actual no publica: ${FALTA.map(x => x.toLowerCase()).join(', ')}. No mostramos cifras inventadas en su lugar. <a href="#/cobertura/futbol">Ver la cobertura de datos</a></p></details>`;
+export const avisoFalta = (m, desde) => `<details class="falta"><summary>Qué falta en esta ficha</summary><p>${m.s === 'fin' ? 'No tenemos alineaciones, tiros, córners ni tarjetas de este partido.' : 'Las alineaciones, los tiros, los córners y las tarjetas se añaden cuando termina el partido.'} ${desde} No mostramos cifras inventadas en su lugar. <a href="#/cobertura/futbol">Ver la cobertura de datos</a></p></details>`;
 export const dia = (D, k) => D.matches.filter(m => clave(m.d) === k);
 export const migas = xs => `<nav class="migas" aria-label="Ruta">${xs.map(([t, h]) => `<a href="${h}">${icono('izq')}${t}</a>`).join('')}</nav>`;

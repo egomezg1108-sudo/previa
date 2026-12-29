@@ -16,6 +16,7 @@ Un pronóstico solo cuenta si se guardó antes del partido.
 
 - `scripts/fuentes.mjs`: competiciones y traducción de cada API a nuestro formato. Aquí se añade un proveedor nuevo.
 - `scripts/update.mjs`: qué se descarga y cada cuánto. `scripts/almacen.mjs`: pronósticos y comprobación del modelo.
+- `scripts/detalle.mjs`: estadísticas, alineaciones y jugadores de API-Football (`API_FOOTBALL_KEY`, opcional). El plan gratuito solo da ayer, hoy y mañana: lo que no se guarda a tiempo se pierde.
 - `public/js/modelo-*.js`: los modelos. `public/js/analisis.js`: estadísticas a partir de resultados.
 - `public/js/vistas/`: una función por pantalla. `public/js/app.js`: rutas, buscador y actualización automática.
 

@@ -1,6 +1,7 @@
 import { esc, pct, num, botonFav, corta, larga, pais } from '../util.js';
 import { resumenEquipo, probJugador } from '../analisis.js';
-import { jugadores as cargarJ } from '../datos.js';
+import { jugadores as cargarJ, detalleEquipo } from '../datos.js';
+import { rendimiento } from './detalle.js';
 import { lineas } from '../graficos.js';
 import { tablaJug } from './ligas.js';
 import * as C from '../componentes.js';
@@ -40,10 +41,11 @@ export async function jugador(D, [id]) {
     const m = [['Goles', q => q.g], ['Goles por partido', q => q.g / q.pj], ...(x.a != null ? [['Asistencias', q => q.a ?? 0]] : [])];
     if (g.length >= 10) rival = `<section class="panel">${titulo('Frente a su posición', 'dato')}<div class="meds">${m.map(([t, f]) => C.medidor(t, per(f))).join('')}</div><p class="nota">Porcentaje de jugadores a los que supera, entre ${g.length} de su posición que han marcado en ${esc(D.comp[x.c]?.n)} y han jugado 5 partidos o más.</p></section>`;
   }
-  const h = x?.h ?? [];
+  const h = x?.h ?? [], campo = rendimiento(D, (await detalleEquipo(eq))?.j[id]);
   return `${C.migas([['Jugadores', '#/jugadores/futbol']])}<header class="cabp"><span class="avatar xl" aria-hidden="true">${esc(p.n.split(' ').map(s => s[0]).slice(0, 2).join(''))}</span><div><h1>${esc(p.n)}</h1><p>${[D.teams[eq] ? C.enlaceEq(D, eq) : '', p.p ? C.POSICION[p.p] : '', edad ? `${edad} años` : '', esc(pais(p.c))].filter(Boolean).join(' · ')}</p></div>${botonFav(`j:${id}`, p.n)}</header>
   <div class="lote">${xs.length ? `<section class="panel">${titulo('Esta temporada', 'dato')}<div class="scroll"><table><thead><tr><th scope="col">Competición</th><th scope="col"><abbr title="Partidos jugados">PJ</abbr></th><th scope="col">Goles</th><th scope="col">Asistencias</th><th scope="col">Penaltis</th><th scope="col">Goles por partido</th></tr></thead><tbody>${xs.map(q => `<tr><td><a href="#/liga/futbol/${q.c}/goleadores">${esc(D.comp[q.c]?.n)}</a></td><td>${q.pj ?? '–'}</td><td><strong>${q.g}</strong></td><td>${q.a ?? '–'}</td><td>${q.pen ?? '–'}</td><td>${q.pj ? num(q.g / q.pj, 2) : '–'}</td></tr>`).join('')}</tbody></table></div></section>` : '<p class="panel nota">La fuente solo publica estadísticas de jugadores que han marcado en la competición, y de este jugador no hay ninguna.</p>'}
   <div class="dos">${est}${rival}</div>
+  ${campo}
   ${xs.length ? `<section class="panel">${titulo('Evolución', 'dato')}${h.length > 1 ? lineas({ series: [{ n: 'Goles', cl: 'l', y: h.map(q => q[2]) }, { n: 'Asistencias', cl: 'v', y: h.map(q => q[3] ?? 0) }], que: 'Goles y asistencias acumulados', x: { nombre: 'Fecha', de: i => corta(h[i][0]), eje: i => corta(h[i][0]) } }) : `<p class="nota">Empezamos a guardar su evolución el ${larga(h[0]?.[0] ?? Date.now())}. El gráfico aparecerá cuando cambien sus estadísticas.</p>`}</section>` : ''}
-  <details class="falta"><summary>Qué falta en esta ficha</summary><p>Fotografía, tiros, faltas, tarjetas, pases, entradas, duelos, paradas, minutos y rendimiento en casa y fuera. Nuestra fuente actual no los publica. <a href="#/cobertura/futbol">Ver la cobertura de datos</a></p></details></div>`;
+  <details class="falta"><summary>Qué falta en esta ficha</summary><p>${campo ? '' : 'Tiros, pases, entradas, duelos, faltas y tarjetas: los guardamos desde finales de diciembre de 2026, según juega cada partido. '}Fotografía y lesiones no están incluidas. <a href="#/cobertura/futbol">Ver la cobertura de datos</a></p></details></div>`;
 }

@@ -1,6 +1,7 @@
 import { esc, pct, num, botonFav, larga, pais } from '../util.js';
 import { resumenEquipo, acumulado } from '../analisis.js';
-import { jugadores } from '../datos.js';
+import { jugadores, detalleEquipo } from '../datos.js';
+import { juego } from './detalle.js';
 import { lineas } from '../graficos.js';
 import * as C from '../componentes.js';
 const { titulo, nom } = C;
@@ -51,5 +52,6 @@ export async function equipo(D, [id]) {
     <section class="panel">${titulo('Últimos 8 partidos', 'dato')}${C.forma(D, D.matches, id, 8)}</section>
     ${pts.length > 1 ? `<section class="panel">${titulo('Puntos acumulados', 'dato')}${lineas({ series: [{ n: D.teams[id].n, cl: 'l', y: pts }], que: 'Puntos acumulados', x: { nombre: 'Partido', de: i => `Partido ${i + 1}`, eje: i => `${i + 1}` } })}</section>` : ''}
     <section class="panel">${titulo('Clasificación', 'dato')}${C.tabla(D, m => m.c === c, 'Posiciones cercanas', [id]) || '<p class="nota">Aún no hay clasificación.</p>'}</section></div>
+  ${juego(D, await detalleEquipo(id))}
   <section>${titulo('Plantilla', 'dato')}${plant.length ? ['POR', 'DEF', 'MED', 'DEL', undefined].map(p => { const xs = plant.filter(x => x.j.p === p).sort((a, b) => (con[b.id]?.g ?? 0) - (con[a.id]?.g ?? 0) || a.j.n.localeCompare(b.j.n)); return xs.length ? `<h3 class="sub">${p ? { POR: 'Porteros', DEF: 'Defensas', MED: 'Centrocampistas', DEL: 'Delanteros' }[p] : 'Sin posición publicada'}</h3><div class="rejilla">${xs.map(x => C.filaJug(D, x, con[x.id] ? `<strong>${con[x.id].g}<small> goles</small></strong>` : '', esc(pais(x.j.c)))).join('')}</div>` : ''; }).join('') : '<p class="nota">La fuente no publica la plantilla.</p>'}<p class="nota">La plantilla se actualiza una vez por semana.</p></section></div>`;
 }

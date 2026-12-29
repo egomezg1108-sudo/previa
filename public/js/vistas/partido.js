@@ -2,12 +2,13 @@ import { esc, pct, num, larga, corta, cap, horaDe, conHora, clave } from '../uti
 import { mercados } from '../modelo-futbol.js';
 import { DESV_TOTAL } from '../modelo-nba.js';
 import { parteMitad, resumenEquipo, acumulado, probJugador, real, favorito } from '../analisis.js';
-import { anterior, jugadores } from '../datos.js';
+import { anterior, jugadores, detalles, detallePartido, detalleEquipo } from '../datos.js';
+import { estadisticas, alineaciones, jugadoresPartido, juegoCara, desde } from './detalle.js';
 import { lineas, golesTotales } from '../graficos.js';
 import * as C from '../componentes.js';
 const { nom, titulo } = C;
 
-const TABS = { resumen: 'Resumen', probabilidades: 'Probabilidades', equipos: 'Equipos', jugadores: 'Jugadores', historial: 'Historial' };
+const TABS = { resumen: 'Resumen', estadisticas: 'Estadísticas', alineaciones: 'Alineaciones', probabilidades: 'Probabilidades', equipos: 'Equipos', jugadores: 'Jugadores', historial: 'Historial' };
 
 export function cifras(D, pr) {
   if (D.dep === 'futbol') return C.datos([['Goles esperados (xG)', `${num(pr.xg[0], 2)} – ${num(pr.xg[1], 2)}`], ['Marcan los dos', pct(pr.btts)], ['Más de 1,5 goles', pct(pr.o15)], ['Más de 2,5 goles', pct(pr.o25)]]);
@@ -66,7 +67,8 @@ async function historial(D, m) {
 export async function partido(D, [id, tab]) {
   const m = D.por[id];
   if (!m) return C.vacio('No encontramos este partido.', `<a class="boton" href="#/partidos/${D.dep}">Ver los partidos de hoy</a>`);
-  const fut = D.dep === 'futbol', pr = D.predictions[m.id], tabs = Object.keys(TABS).filter(k => fut || !['probabilidades', 'jugadores'].includes(k));
+  const fut = D.dep === 'futbol', pr = D.predictions[m.id], det = fut ? await detallePartido(m.id) : null;
+  const tabs = Object.keys(TABS).filter(k => (fut || !['probabilidades', 'jugadores'].includes(k)) && (det || !['estadisticas', 'alineaciones'].includes(k)));
   if (!tabs.includes(tab)) tab = 'resumen';
   const e = C.estado(m), comp = D.comp[m.c];
   const sin = `<p class="corta">${C.porJugar(m) ? 'El pronóstico se publica unos 8 días antes del partido.' : 'No se guardó un pronóstico antes de este partido, así que no mostramos ninguno.'}</p>`;
@@ -75,8 +77,10 @@ export async function partido(D, [id, tab]) {
       ${m.s === 'fin' ? `<p class="veredicto ${C.acierto(m, pr) ? 'si' : ''}">${C.acierto(m, pr) ? 'Acierto' : 'Fallo'}: el resultado real tenía un ${pct(pr.p[real(m, pr.p.length)])} y el pronóstico era ${C.quien(D, m, pr.p, favorito(pr.p))}.</p>` : ''}
       ${cifras(D, pr)}<p class="nota">Calculado el ${conHora(pr.at)}. ${C.porJugar(m) ? 'Puede cambiar hasta que empiece el partido.' : 'No se ha tocado desde que empezó el partido.'} No tiene en cuenta lesiones ni alineaciones.</p></section>${C.cuenta(D, m, pr)}` : sin;
   else if (tab === 'probabilidades') c = pr ? probabilidades(D, m, pr) : sin;
-  else if (tab === 'equipos') c = equipos(D, m.h, m.a, m.c);
-  else if (tab === 'jugadores') c = await plantel(D, m, pr);
+  else if (tab === 'estadisticas') c = estadisticas(D, m, det);
+  else if (tab === 'alineaciones') c = alineaciones(D, m, det);
+  else if (tab === 'equipos') c = equipos(D, m.h, m.a, m.c) + (fut ? juegoCara(D, m.h, m.a, ...await Promise.all([m.h, m.a].map(detalleEquipo))) : '');
+  else if (tab === 'jugadores') c = det ? jugadoresPartido(D, m, det) : await plantel(D, m, pr);
   else c = await historial(D, m);
   const lado = (id, cl) => `<div>${C.escudo(D, id, `xl ${cl}`)}<strong>${C.enlaceEq(D, id)}</strong>${C.racha(D.matches.filter(x => x.d < m.d), id)}</div>`;
   return `${C.migas([['Partidos', `#/partidos/${D.dep}/${clave(m.d)}`]])}
@@ -84,5 +88,5 @@ export async function partido(D, [id, tab]) {
     <div class="duelo">${lado(m.h, 'l')}<div class="marcador">${m.hg != null ? `${m.hg}–${m.ag}` : horaDe(m)}<small class="${C.enJuego(m) ? 'vivo' : ''}">${e}</small>${m.h1 != null ? `<small>Descanso ${m.h1}–${m.a1}</small>` : ''}</div>${lado(m.a, 'v')}</div>
     ${C.enJuego(m) ? `<p class="nota">${m.hg != null ? 'Marcador con retraso' : 'La fuente aún no ha enviado el marcador'}. Última consulta: ${conHora(D.updatedAt)}.</p>` : ''}</header>
   <nav class="tabs" aria-label="Secciones del partido">${tabs.map(k => `<a href="#/partido/${D.dep}/${encodeURIComponent(m.id)}/${k}"${k === tab ? ' aria-current="page"' : ''} data-tab>${TABS[k]}</a>`).join('')}</nav>
-  <div class="lote">${c}</div>${fut ? C.avisoFalta() : ''}`;
+  <div class="lote">${c}</div>${fut && !det ? C.avisoFalta(m, desde(await detalles())) : ''}`;
 }

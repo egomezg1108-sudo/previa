@@ -27,11 +27,16 @@ export const jugadores = () => una('jugadores', async () => {
   return d;
 });
 
+/** Partidos con estadísticas detalladas guardadas. */
+export const detalles = () => una('detalles', async () => { try { const d = await json('detalles'); return { desde: d.desde, ids: new Set(d.ids), equipos: new Set(Object.values(d.eq)) }; } catch { return { desde: null, ids: new Set(), equipos: new Set() }; } });
+export const detallePartido = async id => ((await detalles()).ids.has(id) ? una(`partidos/${id}`, () => json(`partidos/${id}`)) : null);
+export const detalleEquipo = async id => ((await detalles()).equipos.has(id) ? una(`equipos/${id}`, () => json(`equipos/${id}`)) : null);
+
 /** Devuelve true si hay datos nuevos y ya están en memoria. */
 export async function renovar(dep) {
   const viejo = await cargar(dep), nuevo = preparar(await json(dep), dep);
   if (nuevo.updatedAt === viejo.updatedAt) return false;
   memoria.set(dep, Promise.resolve(nuevo));
-  memoria.delete('jugadores');
+  for (const k of memoria.keys()) if (k === 'jugadores' || k === 'detalles' || k.startsWith('equipos/')) memoria.delete(k);
   return true;
 }

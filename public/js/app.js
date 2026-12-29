@@ -1,6 +1,6 @@
 // Rutas, navegación, buscador y actualización automática. Cada pantalla vive en js/vistas.
 import { $, esc, icono, llano, conHora, alternarFav } from './util.js';
-import { cargar, deportes, jugadores as cargarJugadores, renovar, NOMBRES } from './datos.js';
+import { cargar, deportes, detalles, jugadores as cargarJugadores, renovar, NOMBRES } from './datos.js';
 import { montarGraficos, alPulsarLinea } from './graficos.js';
 import { inicio } from './vistas/inicio.js';
 import { partidos } from './vistas/partidos.js';
@@ -45,7 +45,7 @@ async function pintar({ suave = false } = {}) {
   const yo = ++turno, ruta = location.hash;
   try {
     const lista = await deportes(), { vista, dep, args } = leerRuta(lista), D = await cargar(dep);
-    const html = await VISTAS[vista].f(D, args, lista);
+    const [html, det] = await Promise.all([VISTAS[vista].f(D, args, lista), detalles()]);
     if (yo !== turno || ruta !== location.hash) return; // el usuario ya cambió de página
     const foco = document.activeElement?.id, pestana = document.activeElement?.hasAttribute?.('data-tab');
     const poner = () => {
@@ -55,7 +55,7 @@ async function pintar({ suave = false } = {}) {
       $('contenido').className = '';
       if (!suave && anterior !== null) { void $('contenido').offsetWidth; $('contenido').className = 'entra'; }
       $('aviso').innerHTML = D.mode === 'ejemplo' ? '<p>Datos de ejemplo: equipos inventados y resultados simulados.</p>' : '';
-      $('pie').innerHTML = `<p>Estimaciones estadísticas, no consejos de apuestas. <a href="#/metodo/${dep}">Cómo funciona</a> · <a href="#/cobertura/${dep}">Cobertura de datos</a></p><p>${D.mode === 'ejemplo' ? 'Datos simulados' : `Datos de ${dep === 'futbol' ? 'football-data.org' : 'balldontlie.io'}`}, actualizados el ${conHora(D.updatedAt)}. Horas en tu zona horaria.</p>`;
+      $('pie').innerHTML = `<p>Estimaciones estadísticas, no consejos de apuestas. <a href="#/metodo/${dep}">Cómo funciona</a> · <a href="#/cobertura/${dep}">Cobertura de datos</a></p><p>${D.mode === 'ejemplo' ? 'Datos simulados' : `Datos de ${dep === 'futbol' ? `football-data.org${det.desde ? ' y API-Football' : ''}` : 'balldontlie.io'}`}, actualizados el ${conHora(D.updatedAt)}. Horas en tu zona horaria.</p>`;
       const h = $('contenido').querySelector('h1')?.textContent.trim();
       document.title = `${vista === 'inicio' ? 'Fútbol en datos' : h || VISTAS[vista].t} · Previa`;
       montarGraficos();
