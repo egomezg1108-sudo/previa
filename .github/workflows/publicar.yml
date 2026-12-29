@@ -1,0 +1,59 @@
+name: Actualizar y publicar
+
+on:
+  schedule:
+    - cron: '17 */3 * * *'   # cada 3 horas
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: previa
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: github-pages
+      url: ${{ steps.web.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm test
+      # Si una descarga falla se publica lo que haya y la ejecución se marca como fallida al final.
+      - name: Descargar partidos y guardar pronósticos
+        id: datos
+        continue-on-error: true
+        run: npm run update
+        env:
+          FOOTBALL_DATA_KEY: ${{ secrets.FOOTBALL_DATA_KEY }}
+          BALLDONTLIE_KEY: ${{ secrets.BALLDONTLIE_KEY }}
+      - name: Guardar el historial
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/data
+          git diff --cached --quiet && exit 0
+          git commit -m "Actualizar partidos y pronósticos"
+          git pull --rebase origin main
+          git push origin HEAD:main
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: public
+      - id: web
+        uses: actions/deploy-pages@v5
+      - name: Avisar si falló la descarga
+        if: steps.datos.outcome == 'failure'
+        run: echo "::error::No se pudieron actualizar todos los datos" && exit 1
